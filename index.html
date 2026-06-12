@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رستوران پیتزا و ساندویچ آنا</title>
+    <!-- Tailwind CSS برای طراحی مدرن و سریع -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;500;800&display=swap');
+        body { font-family: 'Vazirmatn', sans-serif; }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+    <!-- هدر سایت -->
+    <header class="bg-gradient-to-r from-red-600 to-orange-500 shadow-xl sticky top-0 z-50">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl md:text-3xl font-extrabold tracking-tight text-white drop-shadow-md">
+                🍕 فست‌فود <span class="text-yellow-300">آنا</span>
+            </h1>
+            <button id="authBtn" onclick="toggleAuthModal()" class="bg-black/40 hover:bg-black/60 text-white font-bold py-2 px-5 rounded-full transition-all text-sm">
+                ورود فروشنده 👨‍🍳
+            </button>
+        </div>
+    </header>
+
+    <!-- بخش اصلی محتوا -->
+    <main class="container mx-auto px-4 py-10">
+        
+        <!-- بنر خوش‌آمدگویی -->
+        <div class="text-center mb-12">
+            <h2 class="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500 mb-4">
+                طعم واقعی پیتزا و ساندویچ
+            </h2>
+            <p class="text-gray-400 max-w-md mx-auto">منوی آنلاین و به‌روز رستوران آنا؛ بهترین کیفیت، سریع‌ترین ارسال.</p>
+        </div>
+
+        <!-- پنل مدیریت فروشنده (در حالت عادی مخفی است) -->
+        <section id="adminPanel" class="hidden bg-gray-900 border border-orange-500/30 rounded-2xl p-6 mb-12 shadow-2xl">
+            <div class="flex justify-between items-center mb-6 border-b border-gray-800 pb-4">
+                <h3 class="text-xl font-bold text-orange-400 flex items-center gap-2">
+                    🛠️ مدیریت منو (مدیر: مرتضی)
+                </h3>
+                <button onclick="logout()" class="text-xs bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white px-3 py-1.5 rounded-lg transition">
+                    خروج از پنل
+                </button>
+            </div>
+            
+            <!-- فرم افزودن / ویرایش غذا -->
+            <form id="foodForm" onsubmit="handleFoodSubmit(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input type="hidden" id="editIndex" value="-1">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">نام غذا</label>
+                    <input type="text" id="foodName" required class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 focus:outline-none focus:border-orange-500 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">قیمت (تومان)</label>
+                    <input type="number" id="foodPrice" required class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 focus:outline-none focus:border-orange-500 text-sm text-white">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs text-gray-400 mb-1">آدرس عکس غذا (لینک تصویر)</label>
+                    <input type="url" id="foodImage" placeholder="https://example.com/pizza.jpg" required class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-left focus:outline-none focus:border-orange-500 text-sm text-white" dir="ltr">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs text-gray-400 mb-1">توضیحات یا ترکیبات</label>
+                    <textarea id="foodDesc" rows="2" required class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 focus:outline-none focus:border-orange-500 text-sm text-white"></textarea>
+                </div>
+                <div class="md:col-span-2 text-left mt-2">
+                    <button type="submit" id="submitBtn" class="bg-gradient-to-r from-orange-500 to-red-600 text-white font-bold py-2.5 px-6 rounded-xl hover:opacity-90 transition text-sm">
+                        ➕ افزودن به منو
+                    </button>
+                    <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden bg-gray-700 text-gray-300 font-bold py-2.5 px-4 rounded-xl hover:bg-gray-600 transition text-sm mr-2">
+                        انصراف
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- بخش منوی غذاها (کارت‌ها) -->
+        <h3 class="text-2xl font-bold mb-6 flex items-center gap-2 border-r-4 border-red-500 pr-3">
+            📜 منوی لذیذ آنا
+        </h3>
+        <div id="menuContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- غذاها توسط جاوااسکریپت اینجا رندر می‌شوند -->
+        </div>
+    </main>
+
+    <!-- مودال لاگین فروشنده -->
+    <div id="loginModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-800 w-full max-w-md rounded-2xl p-6 relative shadow-2xl">
+            <button onclick="toggleAuthModal()" class="absolute top-4 left-4 text-gray-400 hover:text-white text-xl">&times;</button>
+            <h3 class="text-xl font-bold mb-6 text-center text-white">ورود فروشنده محترم</h3>
+            
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">نام کاربری</label>
+                    <input type="text" id="username" required class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-left focus:outline-none focus:border-orange-500 text-white" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">رمز عبور</label>
+                    <input type="password" id="password" required class="w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-left focus:outline-none focus:border-orange-500 text-white" dir="ltr">
+                </div>
+                <div id="loginError" class="text-red-500 text-xs hidden text-center">نام کاربری یا رمز عبور اشتباه است!</div>
+                <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-orange-500 text-white font-bold py-3 rounded-xl hover:opacity-90 transition mt-4">
+                    ورود به پنل مدیریت
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- جاوااسکریپت برای منطق برنامه -->
+    <script>
+        // دیتای اولیه برای اینکه سایت خالی نباشه (در LocalStorage ذخیره میشه)
+        const defaultMenu = [
+            { name: "پیتزا مخلوط مخصوص آنا", price: "280000", img: "https://images.unsplash.com/photo-1513104890138-7c749659a591?w=500", desc: "ژامبون گوشت و مرغ، قارچ، فلفل دلمه‌ای، پنیر موزارلا فراوان" },
+            { name: "ساندویچ بمب هات‌داگ", price: "195000", img: "https://images.unsplash.com/photo-1627059318424-8729ab02c2cc?w=500", desc: "هات‌داگ تنوری، قارچ و پنیر، سس مخصوص، کاهو و خیارشور" }
+        ];
+
+        let menu = JSON.parse(localStorage.getItem('ana_menu')) || defaultMenu;
+        let isAdmin = false;
+
+        // رندر کردن کل منو
+        function renderMenu() {
+            const container = document.getElementById('menuContainer');
+            container.innerHTML = '';
+
+            if(menu.length === 0) {
+                container.innerHTML = `<p class="col-span-full text-center text-gray-500 py-10">هنوز هیچ غذایی به منو اضافه نشده است.</p>`;
+                return;
+            }
+
+            menu.forEach((food, index) => {
+                let adminButtons = '';
+                // اگر فروشنده لاگین بود، دکمه‌های ویرایش و حذف نشون داده بشن
+                if(isAdmin) {
+                    adminButtons = `
+                        <div class="flex gap-2 mt-4 pt-4 border-t border-gray-800">
+                            <button onclick="editFood(${index})" class="flex-1 bg-amber-500/20 text-amber-400 hover:bg-amber-500 hover:text-white py-1.5 rounded-lg text-xs font-bold transition">
+                                ✏️ ویرایش
+                            </button>
+                            <button onclick="deleteFood(${index})" class="flex-1 bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white py-1.5 rounded-lg text-xs font-bold transition">
+                                🗑️ حذف
+                            </button>
+                        </div>
+                    `;
+                }
+
+                container.innerHTML += `
+                    <div class="bg-gray-900 rounded-2xl overflow-hidden border border-gray-800 hover:border-orange-500/40 transition-all duration-300 flex flex-col group shadow-lg">
+                        <div class="h-48 overflow-hidden relative">
+                            <img src="${food.img}" alt="${food.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500'">
+                        </div>
+                        <div class="p-5 flex flex-col flex-grow">
+                            <h4 class="text-lg font-bold text-white mb-2">${food.name}</h4>
+                            <p class="text-xs text-gray-400 line-clamp-2 mb-4 flex-grow">${food.desc}</p>
+                            <div class="flex justify-between items-center bg-black/30 p-3 rounded-xl">
+                                <span class="text-xs text-gray-400">قیمت:</span>
+                                <span class="text-sm font-extrabold text-orange-400">${Number(food.price).toLocaleString('fa-IR')} تومان</span>
+                            </div>
+                            ${adminButtons}
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        // باز و بسته کردن مودال ورود
+        function toggleAuthModal() {
+            const modal = document.getElementById('loginModal');
+            modal.classList.toggle('hidden');
+            document.getElementById('loginError').classList.add('hidden');
+        }
+
+        // احراز هویت فروشنده
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('username').value.trim();
+            const p = document.getElementById('password').value.trim();
+
+            if(u === '@morteza.ch' && p === '2254128962') {
+                isAdmin = true;
+                toggleAuthModal();
+                updateUIForAdmin();
+                renderMenu();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        // خروج فروشنده
+        function logout() {
+            isAdmin = false;
+            updateUIForAdmin();
+            renderMenu();
+        }
+
+        // به‌روزرسانی ظاهر سایت بر اساس وضعیت لاگین
+        function updateUIForAdmin() {
+            const adminPanel = document.getElementById('adminPanel');
+            const authBtn = document.getElementById('authBtn');
+            
+            if(isAdmin) {
+                adminPanel.classList.remove('hidden');
+                authBtn.innerText = "پنل مدیریت فعال ⚙️";
+                authBtn.onclick = null;
+            } else {
+                adminPanel.classList.add('hidden');
+                authBtn.innerText = "ورود فروشنده 👨‍🍳";
+                authBtn.onclick = toggleAuthModal;
+                resetForm();
+            }
+        }
+
+        // ثبت فرم (افزودن یا ویرایش نهایی غذا)
+        function handleFoodSubmit(e) {
+            e.preventDefault();
+            const index = parseInt(document.getElementById('editIndex').value);
+            
+            const newFood = {
+                name: document.getElementById('foodName').value,
+                price: document.getElementById('foodPrice').value,
+                img: document.getElementById('foodImage').value,
+                desc: document.getElementById('foodDesc').value
+            };
+
+            if(index === -1) {
+                // افزودن غدای جدید
+                menu.push(newFood);
+            } else {
+                // ویرایش غذای فعلی
+                menu[index] = newFood;
+            }
+
+            localStorage.setItem('ana_menu', JSON.stringify(menu));
+            renderMenu();
+            resetForm();
+        }
+
+        // فعال کردن حالت ویرایش روی یک غذا
+        function editFood(index) {
+            const food = menu[index];
+            document.getElementById('foodName').value = food.name;
+            document.getElementById('foodPrice').value = food.price;
+            document.getElementById('foodImage').value = food.img;
+            document.getElementById('foodDesc').value = food.desc;
+            document.getElementById('editIndex').value = index;
+
+            document.getElementById('submitBtn').innerText = "💾 اعمال تغییرات";
+            document.getElementById('cancelEditBtn').classList.remove('hidden');
+            document.getElementById('adminPanel').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // حذف غذا
+        function deleteFood(index) {
+            if(confirm(`آیا از حذف "${menu[index].name}" مطمئن هستید؟`)) {
+                menu.splice(index, 1);
+                localStorage.setItem('ana_menu', JSON.stringify(menu));
+                renderMenu();
+                resetForm();
+            }
+        }
+
+        // ریست کردن فرم مدیریت به حالت عادی
+        function resetForm() {
+            document.getElementById('foodForm').reset();
+            document.getElementById('editIndex').value = "-1";
+            document.getElementById('submitBtn').innerText = "➕ افزودن به منو";
+            document.getElementById('cancelEditBtn').classList.add('hidden');
+        }
+
+        // اجرای اولیه منو هنگام لود شدن سایت
+        renderMenu();
+    </script>
+</body>
+</html>
